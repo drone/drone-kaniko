@@ -144,6 +144,11 @@ func main() {
 			Usage:  "plugin multiple build agrs",
 			EnvVar: "PLUGIN_MULTIPLE_BUILD_ARGS",
 		},
+		cli.BoolFlag{
+			Name:   "build-args-encoded",
+			Usage:  "base64-decode values in PLUGIN_BUILD_ARGS_NEW",
+			EnvVar: "PLUGIN_BUILD_ARGS_ENCODED",
+		},
 		cli.StringFlag{
 			Name:   "target",
 			Usage:  "build target",
@@ -467,6 +472,16 @@ func run(c *cli.Context) error {
 		}
 	}
 
+	argsNew := c.Generic("args-new").(*utils.CustomStringSliceFlag).GetValue()
+	buildArgsEncoded := c.Bool("build-args-encoded")
+	if buildArgsEncoded {
+		decoded, err := utils.DecodeEncodedBuildArgs(argsNew)
+		if err != nil {
+			return err
+		}
+		argsNew = decoded
+	}
+
 	plugin := kaniko.Plugin{
 		Build: kaniko.Build{
 			DroneCommitRef:              c.String("drone-commit-ref"),
@@ -478,8 +493,9 @@ func run(c *cli.Context) error {
 			AutoTagSuffix:               c.String("auto-tag-suffix"),
 			ExpandTag:                   c.Bool("expand-tag"),
 			Args:                        c.StringSlice("args"),
-			ArgsNew:                     c.Generic("args-new").(*utils.CustomStringSliceFlag).GetValue(),
+			ArgsNew:                     argsNew,
 			IsMultipleBuildArgs:         c.Bool("plugin-multiple-build-agrs"),
+			BuildArgsEncoded:            buildArgsEncoded,
 			Target:                      c.String("target"),
 			Repo:                        buildRepo(c.String("registry"), c.String("repo"), c.Bool("expand-repo")),
 			Mirrors:                     c.StringSlice("registry-mirrors"),
