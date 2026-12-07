@@ -1,7 +1,8 @@
-FROM harness0.harness.io/oci/docker_artifacts/hhi/harnessos-alpine:1@sha256:aa1f4e2851f202f6fb08e30eace3d94298b610aceb381d2df92815f536fd516f AS hhi-ca-certificates
+FROM alpine:3.23 AS ca-certificates
+RUN apk add -U --no-cache 'ca-certificates>=20261020-r0'
 
-FROM harness0.harness.io/oci/docker_artifacts/hhi/kaniko:1.25@sha256:2f8e60892596dd064c84ec0e2deb71a18e3149696a0bfb3709170969b63e4eb1
-ENV KANIKO_VERSION=1.25.20 \
+FROM harnesscommunity/kaniko-executor:1.25.25-linux-amd64@sha256:9d131bd4d05c0502b2c1fd5916dd2c81eb4acdcc4891ba2d9a6e48314ae1ab42
+ENV KANIKO_VERSION=1.25.25 \
     PATH=/usr/local/bin:/kaniko \
     SSL_CERT_FILE=/kaniko/ssl/certs/ca-certificates.crt \
     SSL_CERT_DIR=/kaniko/ssl/certs \
@@ -10,4 +11,4 @@ ENV KANIKO_VERSION=1.25.20 \
     USER=root
 ADD release/linux/amd64/kaniko-ecr /kaniko/
 ENTRYPOINT ["/kaniko/kaniko-ecr"]
-COPY --from=hhi-ca-certificates /etc/ssl/certs/ca-certificates.crt /kaniko/ssl/certs/ca-certificates.crt
+COPY --from=ca-certificates /etc/ssl/certs/ca-certificates.crt /kaniko/ssl/certs/ca-certificates.crt
