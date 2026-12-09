@@ -22,7 +22,7 @@ type (
 	Build struct {
 		Args                []string // Docker build args
 		ArgsNew             []string // docker build args with comma seperated values
-		BuildArgsEncoded    bool     // ArgsNew values were base64-decoded and must not be logged
+		BuildArgsEncoded    bool     // ArgsNew was decoded from PLUGIN_BUILD_ARGS_ENCODED and must not be logged
 		AutoTag             bool     // Set this to auto detect tags from git commits and semver-tagged labels
 		AutoTagSuffix       string   // Suffix to append to the auto detect tags
 		CacheRepo           string   // Remote repository that will be used to store cached layers
