@@ -22,6 +22,7 @@ type (
 	Build struct {
 		Args                []string // Docker build args
 		ArgsNew             []string // docker build args with comma seperated values
+		BuildArgsEncoded    bool     // ArgsNew was decoded from PLUGIN_BUILD_ARGS_ENCODED and must not be logged
 		AutoTag             bool     // Set this to auto detect tags from git commits and semver-tagged labels
 		AutoTagSuffix       string   // Suffix to append to the auto detect tags
 		CacheRepo           string   // Remote repository that will be used to store cached layers
@@ -489,7 +490,7 @@ func (p Plugin) Exec() error {
 	cmd := exec.Command("/kaniko/executor", cmdArgs...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
-	trace(cmd)
+	traceVisible(cmd, p.Build.BuildArgsEncoded)
 
 	err := cmd.Run()
 	if err != nil {
@@ -566,4 +567,34 @@ func getDigest(digestFile string) string {
 // tag so that it can be extracted and displayed in the logs.
 func trace(cmd *exec.Cmd) {
 	fmt.Fprintf(os.Stdout, "+ %s\n", strings.Join(cmd.Args, " "))
+}
+
+// traceVisible prints the command. When build-arg values were decoded from
+// base64, the executor still receives them, but the log line shows KEY=***
+// so a secret is not written to the step log.
+func traceVisible(cmd *exec.Cmd, redactBuildArgs bool) {
+	args := cmd.Args
+	if redactBuildArgs {
+		args = redactBuildArgValues(args)
+	}
+	fmt.Fprintf(os.Stdout, "+ %s\n", strings.Join(args, " "))
+}
+
+func redactBuildArgValues(args []string) []string {
+	out := make([]string, len(args))
+	copy(out, args)
+	for i := 0; i < len(out)-1; i++ {
+		if out[i] == "--build-arg" {
+			out[i+1] = redactBuildArg(out[i+1])
+		}
+	}
+	return out
+}
+
+func redactBuildArg(arg string) string {
+	eq := strings.IndexByte(arg, '=')
+	if eq < 0 {
+		return "***"
+	}
+	return arg[:eq+1] + "***"
 }

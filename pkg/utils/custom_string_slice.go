@@ -1,6 +1,8 @@
 package utils
 
 import (
+	"encoding/base64"
+	"fmt"
 	"strings"
 )
 
@@ -33,4 +35,50 @@ func (f *CustomStringSliceFlag) Set(v string) error {
 		f.Value = append(f.Value, s)
 	}
 	return nil
+}
+
+// ResolveBuildArgs returns the build args for the multiple-build-args path,
+// whether that path is used, and whether the values came from
+// PLUGIN_BUILD_ARGS_ENCODED. When that variable is unset or empty, the
+// result is the same as without it.
+func ResolveBuildArgs(argsNew, argsEncoded []string, isMultipleBuildArgs bool) ([]string, bool, bool, error) {
+	decoded, err := DecodeEncodedBuildArgs(argsEncoded)
+	if err != nil {
+		return nil, false, false, err
+	}
+	if len(decoded) == 0 {
+		return argsNew, isMultipleBuildArgs, false, nil
+	}
+	return decoded, true, true, nil
+}
+
+// DecodeEncodedBuildArgs base64-decodes each KEY=VALUE entry. The value is the
+// encoded part, so a secret may contain ',' or ';' without being split. The
+// key and the first '=' stay literal; padding '=' stays inside the value.
+func DecodeEncodedBuildArgs(args []string) ([]string, error) {
+	decoded := make([]string, 0, len(args))
+	for _, entry := range args {
+		if strings.TrimSpace(entry) == "" {
+			continue
+		}
+		item, err := decodeEncodedBuildArg(entry)
+		if err != nil {
+			return nil, err
+		}
+		decoded = append(decoded, item)
+	}
+	return decoded, nil
+}
+
+func decodeEncodedBuildArg(entry string) (string, error) {
+	eq := strings.IndexByte(entry, '=')
+	if eq <= 0 {
+		return "", fmt.Errorf("encoded build arg is missing key=value")
+	}
+	key := entry[:eq]
+	raw, err := base64.StdEncoding.DecodeString(entry[eq+1:])
+	if err != nil {
+		return "", fmt.Errorf("encoded build arg %s is not valid base64", key)
+	}
+	return key + "=" + string(raw), nil
 }
