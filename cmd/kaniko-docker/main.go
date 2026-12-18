@@ -480,6 +480,8 @@ func run(c *cli.Context) error {
 			Args:                        c.StringSlice("args"),
 			ArgsNew:                     c.Generic("args-new").(*utils.CustomStringSliceFlag).GetValue(),
 			IsMultipleBuildArgs:         c.Bool("plugin-multiple-build-agrs"),
+			ArgsPerEnv:                  utils.BuildArgsPerEnv(os.Environ()),
+			UseArgsPerEnv:               utils.UseBuildArgsPerEnv(os.Environ()),
 			Target:                      c.String("target"),
 			Repo:                        buildRepo(c.String("registry"), c.String("repo"), c.Bool("expand-repo")),
 			Mirrors:                     c.StringSlice("registry-mirrors"),

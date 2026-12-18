@@ -22,6 +22,8 @@ type (
 	Build struct {
 		Args                []string // Docker build args
 		ArgsNew             []string // docker build args with comma seperated values
+		ArgsPerEnv          []string // build args sent one per env as PLUGIN_BUILD_ARG_PER_ENV_<n>
+		UseArgsPerEnv       bool     // PLUGIN_BUILD_PER_ENV_APPROACH=true: use ArgsPerEnv instead of Args and ArgsNew
 		AutoTag             bool     // Set this to auto detect tags from git commits and semver-tagged labels
 		AutoTagSuffix       string   // Suffix to append to the auto detect tags
 		CacheRepo           string   // Remote repository that will be used to store cached layers
@@ -282,7 +284,11 @@ func (p Plugin) Exec() error {
 	}
 
 	// Set the build arguments
-	if p.Build.IsMultipleBuildArgs {
+	if p.Build.UseArgsPerEnv {
+		for _, arg := range p.Build.ArgsPerEnv {
+			cmdArgs = append(cmdArgs, "--build-arg", arg)
+		}
+	} else if p.Build.IsMultipleBuildArgs {
 		for _, arg := range p.Build.ArgsNew {
 			cmdArgs = append(cmdArgs, "--build-arg", arg)
 		}
